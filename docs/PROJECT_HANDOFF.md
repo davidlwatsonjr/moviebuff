@@ -1,0 +1,25 @@
+# Movie Buff — Project handoff
+
+Updated December 12, 2026.
+
+## Start here
+
+Movie Buff is a React and Material UI web app built with Create React App. It uses a dark theme, a paginated movie list and Plex match indicators. The UI lives in this repository. The separate Movies API serves the catalog at `https://movies.davidlwatsonjr.com/movies`.
+
+- Production web app: [moviebuff.davidlwatsonjr.com](https://moviebuff.davidlwatsonjr.com)
+- Entry point: `src/App.js`. The Filters dialog is in `src/components/FilterDialog/FilterDialog.js`.
+- Product priorities and release history are maintained under **Projects / Movie Buff** in Google Drive. Update the handoff there after material changes.
+
+## Filter behavior
+
+- Genre, language and minimum rating are the dialog filters. Applied filter chips and Clear all share the existing Filters and Sort row. On narrow screens, swipe the chip area or Tab through its controls. The Filters button has an icon-only presentation there when chips are shown, and longer sort names use compact labels.
+- Each chip removes its filter. Clear all resets the three dialog filters. Both actions keep the search and sort and return focus to Filters.
+- The URL keys are `q`, `min_rating`, `genre`, `lang`, `sort`, and `order`. Search submissions add a history entry. Filter and sort edits replace the current entry. Back/Forward restores URL state. The last URL search is saved under `movieBuffLastSearch`.
+- Catalog requests use `query_term`, `minimum_rating`, `genre`, `language`, `sort_by`, `order_by`, and `page`. A filter change restarts at page 1 and supersedes the previous request, including an in-flight pagination request. Default genre and language are sent as empty strings, and default minimum rating is `0`.
+
+## Develop and release
+
+1. Run `npm ci` and `npm start`. By default the app calls the deployed Movies API.
+2. Run `npm run lint`, `CI=true npm run build`, and `CI=true npm test -- --watchAll=false --runInBand --runTestsByPath src/App.test.js`. The focused suite covers deep links, filter removal, URL and saved-session behavior, and replacing a pending request. The full suite has existing failures in MovieList, Footer and DownloadLinks.
+3. Verify the toolbar at narrow and desktop widths with a long language label and all three filters active. Check individual removal, Clear all, keyboard focus, dialog changes, Back/Forward and pagination against the API.
+4. The package's existing `npm run deploy` builds and publishes to the `gh-pages` branch. Confirm the GitHub Pages publishing source and intended source commit before releasing. Record the shipped commit and production smoke checks in the Drive handoff.
