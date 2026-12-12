@@ -1,8 +1,128 @@
-import { render, screen } from '@testing-library/react';
-import App from './App';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import App from "./App";
 
-test('renders learn react link', () => {
+jest.mock(
+  "@mui/material/styles/ThemeProvider",
+  () => require("@mui/material/styles").ThemeProvider,
+);
+jest.mock(
+  "@mui/material/styles/createTheme",
+  () => require("@mui/material/styles").createTheme,
+);
+jest.mock(
+  "@mui/material/styles/useTheme",
+  () => require("@mui/material/styles").useTheme,
+);
+
+const movieResponse = {
+  ok: true,
+  json: async () => ({ movies: [], plexMovies: [] }),
+};
+
+const requestParams = () =>
+  new URL(global.fetch.mock.calls.at(-1)[0]).searchParams;
+
+beforeEach(() => {
+  global.fetch = jest.fn().mockResolvedValue(movieResponse);
+  global.IntersectionObserver = jest.fn(() => ({
+    observe: jest.fn(),
+    disconnect: jest.fn(),
+  }));
+});
+
+afterEach(() => {
+  delete global.fetch;
+  delete global.IntersectionObserver;
+  window.history.replaceState(null, "", "/");
+  localStorage.clear();
+});
+
+test("clears applied filters from a deep link and preserves search and sort", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/?q=moon&min_rating=7&genre=Sci-Fi&lang=fr&sort=title&order=asc",
+  );
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+
+  expect(
+    screen.getByRole("button", { name: "Clear genre: Sci-Fi" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Clear language: French" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: /clear minimum rating:.*7\.0\+/i }),
+  ).toBeVisible();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Clear language: French" }),
+  );
+  expect(window.location.search).toBe(
+    "?q=moon&min_rating=7&genre=Sci-Fi&sort=title&order=asc",
+  );
+  expect(requestParams().get("language")).toBe("");
+  expect(requestParams().get("genre")).toBe("Sci-Fi");
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+  expect(
+    screen.queryByRole("group", { name: "Applied filters" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Filters" })).toHaveFocus();
+  expect(window.location.search).toBe("?q=moon&sort=title&order=asc");
+  expect(localStorage.getItem("movieBuffLastSearch")).toBe(
+    window.location.search,
+  );
+  expect(requestParams().get("query_term")).toBe("moon");
+  expect(requestParams().get("sort_by")).toBe("title");
+  expect(requestParams().get("order_by")).toBe("asc");
+  expect(requestParams().get("minimum_rating")).toBe("0");
+  expect(requestParams().get("genre")).toBe("");
+  expect(requestParams().get("page")).toBe("1");
+  await waitFor(() =>
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(),
+  );
+});
+
+test("clearing while loading replaces the pending request", async () => {
+  window.history.replaceState(null, "", "/?genre=Drama");
+  let resolveRequest;
+  global.fetch.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+  );
+  render(<App />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+  expect(global.fetch.mock.calls[0][1].signal.aborted).toBe(true);
+  expect(requestParams().get("genre")).toBe("");
+  expect(localStorage.getItem("movieBuffLastSearch")).toBeNull();
+  await waitFor(() =>
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(),
+  );
+
+  await act(async () => {
+    resolveRequest({
+      ok: true,
+      json: async () => ({
+        movies: [
+          {
+            url: "https://example.com/stale",
+            title: "Stale result",
+            language: "en",
+          },
+        ],
+        plexMovies: [],
+      }),
+    });
+  });
+  expect(screen.queryByText("Stale result")).not.toBeInTheDocument();
 });

@@ -13,6 +13,7 @@ import AccordionSummary from "@mui/material/AccordionSummary";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
 import CssBaseline from "@mui/material/CssBaseline";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -268,8 +269,18 @@ const SORT_BY_OPTIONS = [
   { value: "title", text: "Title", defaultOrderBy: "asc" },
   { value: "year", text: "Year", defaultOrderBy: "desc" },
   { value: "rating", text: "Rating", defaultOrderBy: "desc" },
-  { value: "like_count", text: "Like Count", defaultOrderBy: "desc" },
-  { value: "date_added", text: "Date Added", defaultOrderBy: "desc" },
+  {
+    value: "like_count",
+    text: "Like Count",
+    shortText: "Likes",
+    defaultOrderBy: "desc",
+  },
+  {
+    value: "date_added",
+    text: "Date Added",
+    shortText: "Added",
+    defaultOrderBy: "desc",
+  },
 ];
 
 const defaultFilters = {
@@ -302,7 +313,14 @@ const readUrlState = (search = window.location.search) => {
   };
 };
 
-const buildUrlSearch = ({ q, minimumRating, genre, language, sortBy, orderBy }) => {
+const buildUrlSearch = ({
+  q,
+  minimumRating,
+  genre,
+  language,
+  sortBy,
+  orderBy,
+}) => {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
   if (minimumRating !== defaultFilters.minimumRating)
@@ -357,12 +375,15 @@ function App() {
   const [plexMovies, setPlexMovies] = useState([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const isLoadingRef = useRef(false);
+  const movieRequestRef = useRef(null);
+  const filtersButtonRef = useRef(null);
 
   const loadMovieList = useCallback(
     async (pageNum) => {
-      if (isLoadingRef.current) return;
-      isLoadingRef.current = true;
+      if (pageNum > 1 && movieRequestRef.current) return;
+      movieRequestRef.current?.abort();
+      const request = new AbortController();
+      movieRequestRef.current = request;
       setIsLoading(true);
 
       const searchParams = new URLSearchParams({
@@ -376,33 +397,34 @@ function App() {
       });
       const url = `${MOVIES_API_URL}?${searchParams}`;
 
-      let moviesResponse;
       try {
-        moviesResponse = await fetch(url);
+        const moviesResponse = await fetch(url, { signal: request.signal });
+        if (!moviesResponse.ok) {
+          throw new Error(`Movies API returned ${moviesResponse.status}`);
+        }
+        const { movies: newMovies, plexMovies: newPlexMovies } =
+          await moviesResponse.json();
+        if (request.signal.aborted) return;
+
+        if (pageNum === 1) {
+          setMovies(newMovies);
+          setPlexMovies(newPlexMovies);
+          persistMovies(newMovies);
+        } else {
+          setMovies((prev) => [...prev, ...newMovies]);
+        }
+        setHasMore(newMovies.length > 0);
       } catch (error) {
+        if (request.signal.aborted) return;
         console.error(error);
         setAlertMessage("An error occurred while loading the movie list.");
         setAlertSeverity("error");
-        isLoadingRef.current = false;
-        setIsLoading(false);
-        return;
+      } finally {
+        if (movieRequestRef.current === request) {
+          movieRequestRef.current = null;
+          setIsLoading(false);
+        }
       }
-
-      const { movies: newMovies, plexMovies: newPlexMovies } =
-        await moviesResponse.json();
-
-      if (pageNum === 1) {
-        setMovies(newMovies);
-        setPlexMovies(newPlexMovies);
-        persistMovies(newMovies);
-      } else {
-        setMovies((prev) => [...prev, ...newMovies]);
-      }
-
-      setHasMore(newMovies.length > 0);
-
-      isLoadingRef.current = false;
-      setIsLoading(false);
     },
     [searchedQueryTerm, minimumRating, genre, language, sortBy, orderBy],
   );
@@ -412,6 +434,10 @@ function App() {
     setPage(1);
     setHasMore(true);
     loadMovieList(1);
+    return () => {
+      movieRequestRef.current?.abort();
+      movieRequestRef.current = null;
+    };
   }, [loadMovieList]);
 
   // Append the next page when `page` increments past 1.
@@ -521,25 +547,18 @@ function App() {
     window.history.replaceState(null, "", search || window.location.pathname);
   };
 
-  const handleGenreChange = (newGenre) => {
+  const handleFiltersChange = ({
+    genre: newGenre = genre,
+    language: newLanguage = language,
+    minimumRating: newMinimumRating = minimumRating,
+  }) => {
     setGenre(newGenre);
-    const search = buildUrlSearch({
-      q: searchedQueryTerm,
-      minimumRating,
-      genre: newGenre,
-      language,
-      sortBy,
-      orderBy,
-    });
-    window.history.replaceState(null, "", search || window.location.pathname);
-  };
-
-  const handleLanguageChange = (newLanguage) => {
     setLanguage(newLanguage);
+    setMinimumRating(newMinimumRating);
     const search = buildUrlSearch({
       q: searchedQueryTerm,
-      minimumRating,
-      genre,
+      minimumRating: newMinimumRating,
+      genre: newGenre,
       language: newLanguage,
       sortBy,
       orderBy,
@@ -547,18 +566,27 @@ function App() {
     window.history.replaceState(null, "", search || window.location.pathname);
   };
 
-  const handleMinimumRatingChange = (newMinimumRating) => {
-    setMinimumRating(newMinimumRating);
-    const search = buildUrlSearch({
-      q: searchedQueryTerm,
-      minimumRating: newMinimumRating,
-      genre,
-      language,
-      sortBy,
-      orderBy,
-    });
-    window.history.replaceState(null, "", search || window.location.pathname);
+  const clearFilters = (filters) => {
+    filtersButtonRef.current.focus();
+    handleFiltersChange(filters);
   };
+
+  const activeFilters = [
+    { key: "genre", name: "genre", value: genre, options: GENRE_OPTIONS },
+    {
+      key: "language",
+      name: "language",
+      value: language,
+      options: LANGUAGE_OPTIONS,
+    },
+    {
+      key: "minimumRating",
+      name: "minimum rating",
+      value: minimumRating,
+      options: MINIMUM_RATING_OPTIONS,
+    },
+  ].filter(({ key, value }) => value !== defaultFilters[key]);
+  const hasActiveFilters = activeFilters.length > 0;
 
   return (
     <ThemeProvider theme={darkTheme}>
@@ -593,28 +621,155 @@ function App() {
               Search
             </Button>
           </Stack>
-          <Stack spacing={2} direction="row" justifyContent="end" marginTop={2}>
+          <Stack
+            spacing={hasActiveFilters ? { xs: 0.5, sm: 1 } : 2}
+            direction="row"
+            justifyContent="end"
+            alignItems="center"
+            marginTop={2}
+          >
             <Button
               variant="outlined"
               startIcon={<FilterListIcon />}
+              ref={filtersButtonRef}
+              aria-label="Filters"
               onClick={() => setIsFilterDialogOpen(true)}
+              sx={{
+                flexShrink: 0,
+                minWidth: hasActiveFilters ? { xs: 40, sm: 64 } : undefined,
+                px: hasActiveFilters ? { xs: 1, sm: "15px" } : undefined,
+                alignSelf: "stretch",
+                "& .MuiButton-startIcon": hasActiveFilters
+                  ? { ml: { xs: 0, sm: "-4px" }, mr: { xs: 0, sm: 1 } }
+                  : undefined,
+              }}
             >
-              Filters
+              <Box
+                component="span"
+                sx={{
+                  display: hasActiveFilters
+                    ? { xs: "none", sm: "inline" }
+                    : "inline",
+                }}
+              >
+                Filters
+              </Box>
             </Button>
+            {hasActiveFilters && (
+              <>
+                <Stack
+                  role="group"
+                  aria-label="Applied filters"
+                  direction="row"
+                  spacing={0.5}
+                  sx={{
+                    minWidth: 0,
+                    overflowX: "auto",
+                    py: 0.5,
+                    px: 0.5,
+                  }}
+                >
+                  {activeFilters.map(({ key, name, value, options }) => {
+                    const label =
+                      options.find((option) => option.value === value)?.text ??
+                      String(value);
+                    const clearFilter = () =>
+                      clearFilters({ [key]: defaultFilters[key] });
+                    return (
+                      <Chip
+                        key={key}
+                        label={label}
+                        aria-label={`Clear ${name}: ${label}`}
+                        variant="outlined"
+                        onClick={clearFilter}
+                        onDelete={clearFilter}
+                        sx={{ flexShrink: 0, maxWidth: "none" }}
+                      />
+                    );
+                  })}
+                </Stack>
+                <Button
+                  size="small"
+                  aria-label="Clear all filters"
+                  onClick={() => clearFilters(defaultFilters)}
+                  sx={{
+                    flexShrink: 0,
+                    minWidth: 0,
+                    px: 0.75,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Clear
+                  <Box
+                    component="span"
+                    sx={{
+                      display: { xs: "none", sm: "inline" },
+                      whiteSpace: "pre",
+                    }}
+                  >
+                    {" all"}
+                  </Box>
+                </Button>
+              </>
+            )}
             <FilterDialog
               open={isFilterDialogOpen}
               onClose={() => setIsFilterDialogOpen(false)}
               genres={GENRE_OPTIONS}
               selectedGenre={genre}
-              onGenreChange={handleGenreChange}
+              onGenreChange={(genre) => handleFiltersChange({ genre })}
               languages={LANGUAGE_OPTIONS}
               selectedLanguage={language}
-              onLanguageChange={handleLanguageChange}
+              onLanguageChange={(language) => handleFiltersChange({ language })}
               ratings={MINIMUM_RATING_OPTIONS}
               minimumRating={minimumRating}
-              onMinimumRatingChange={handleMinimumRatingChange}
+              onMinimumRatingChange={(minimumRating) =>
+                handleFiltersChange({ minimumRating })
+              }
             />
-            <Select value={sortBy} inputProps={{ "aria-label": "Sort by" }}>
+            <Select
+              value={sortBy}
+              inputProps={{ "aria-label": "Sort by" }}
+              sx={{
+                flexShrink: 0,
+                "& .MuiSelect-select": hasActiveFilters
+                  ? {
+                      pl: { xs: 1, sm: 1.75 },
+                      fontSize: { xs: "0.875rem", sm: "1rem" },
+                    }
+                  : undefined,
+              }}
+              renderValue={
+                hasActiveFilters
+                  ? (value) => {
+                      const option = SORT_BY_OPTIONS.find(
+                        (option) => option.value === value,
+                      );
+                      const DirectionIcon =
+                        orderBy === "asc" ? ArrowUpwardIcon : ArrowDownwardIcon;
+                      return (
+                        option && (
+                          <>
+                            <Box
+                              component="span"
+                              sx={{ display: { xs: "none", sm: "inline" } }}
+                            >
+                              {option.text}
+                            </Box>
+                            <Box
+                              component="span"
+                              sx={{ display: { xs: "inline", sm: "none" } }}
+                            >
+                              {option.shortText ?? option.text}
+                            </Box>{" "}
+                            <DirectionIcon fontSize="inherit" />
+                          </>
+                        )
+                      );
+                    }
+                  : undefined
+              }
+            >
               {SORT_BY_OPTIONS.map((option) => {
                 const DirectionIcon =
                   orderBy === "asc" ? ArrowUpwardIcon : ArrowDownwardIcon;

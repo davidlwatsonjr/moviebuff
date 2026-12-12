@@ -1,4 +1,8 @@
-# Getting Started with Create React App
+# Movie Buff
+
+See the [project handoff](docs/PROJECT_HANDOFF.md) for the frontend architecture, filter behavior, and release checks.
+
+## Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
