@@ -70,7 +70,10 @@ test("clears applied filters from a deep link and preserves search and sort", as
   expect(requestParams().get("language")).toBe("");
   expect(requestParams().get("genre")).toBe("Sci-Fi");
 
-  fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear genre: Sci-Fi" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: /clear minimum rating:.*7\.0\+/i }),
+  );
   expect(
     screen.queryByRole("group", { name: "Applied filters" }),
   ).not.toBeInTheDocument();
@@ -101,7 +104,7 @@ test("clearing while loading replaces the pending request", async () => {
   );
   render(<App />);
 
-  fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear genre: Drama" }));
   expect(global.fetch.mock.calls[0][1].signal.aborted).toBe(true);
   expect(requestParams().get("genre")).toBe("");
   expect(localStorage.getItem("movieBuffLastSearch")).toBeNull();
