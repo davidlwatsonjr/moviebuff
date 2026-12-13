@@ -628,33 +628,6 @@ function App() {
             alignItems="center"
             marginTop={2}
           >
-            <Button
-              variant="outlined"
-              startIcon={<FilterListIcon />}
-              ref={filtersButtonRef}
-              aria-label="Filters"
-              onClick={() => setIsFilterDialogOpen(true)}
-              sx={{
-                flexShrink: 0,
-                minWidth: hasActiveFilters ? { xs: 40, sm: 64 } : undefined,
-                px: hasActiveFilters ? { xs: 1, sm: "15px" } : undefined,
-                alignSelf: "stretch",
-                "& .MuiButton-startIcon": hasActiveFilters
-                  ? { ml: { xs: 0, sm: "-4px" }, mr: { xs: 0, sm: 1 } }
-                  : undefined,
-              }}
-            >
-              <Box
-                component="span"
-                sx={{
-                  display: hasActiveFilters
-                    ? { xs: "none", sm: "inline" }
-                    : "inline",
-                }}
-              >
-                Filters
-              </Box>
-            </Button>
             {hasActiveFilters && (
               <>
                 <Stack
@@ -688,30 +661,35 @@ function App() {
                     );
                   })}
                 </Stack>
-                <Button
-                  size="small"
-                  aria-label="Clear all filters"
-                  onClick={() => clearFilters(defaultFilters)}
-                  sx={{
-                    flexShrink: 0,
-                    minWidth: 0,
-                    px: 0.75,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  Clear
-                  <Box
-                    component="span"
-                    sx={{
-                      display: { xs: "none", sm: "inline" },
-                      whiteSpace: "pre",
-                    }}
-                  >
-                    {" all"}
-                  </Box>
-                </Button>
               </>
             )}
+            <Button
+              variant="outlined"
+              startIcon={<FilterListIcon />}
+              ref={filtersButtonRef}
+              aria-label="Filters"
+              onClick={() => setIsFilterDialogOpen(true)}
+              sx={{
+                flexShrink: 0,
+                minWidth: hasActiveFilters ? { xs: 40, sm: 64 } : undefined,
+                px: hasActiveFilters ? { xs: 1, sm: "15px" } : undefined,
+                alignSelf: "stretch",
+                "& .MuiButton-startIcon": hasActiveFilters
+                  ? { ml: { xs: 0, sm: "-4px" }, mr: { xs: 0, sm: 1 } }
+                  : undefined,
+              }}
+            >
+              <Box
+                component="span"
+                sx={{
+                  display: hasActiveFilters
+                    ? { xs: "none", sm: "inline" }
+                    : "inline",
+                }}
+              >
+                Filters
+              </Box>
+            </Button>
             <FilterDialog
               open={isFilterDialogOpen}
               onClose={() => setIsFilterDialogOpen(false)}
