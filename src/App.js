@@ -301,15 +301,18 @@ const persistMovies = (movies) =>
 // q, min_rating, genre, lang, sort, order
 const readUrlState = (search = window.location.search) => {
   const params = new URLSearchParams(search);
+  const readOption = (key, options) =>
+    options.find(({ value }) => String(value) === params.get(key))?.value ??
+    null;
   return {
     q: params.get("q") ?? "",
-    minimumRating: params.has("min_rating")
-      ? Number(params.get("min_rating"))
+    minimumRating: readOption("min_rating", MINIMUM_RATING_OPTIONS),
+    genre: readOption("genre", GENRE_OPTIONS),
+    language: readOption("lang", LANGUAGE_OPTIONS),
+    sortBy: readOption("sort", SORT_BY_OPTIONS),
+    orderBy: ["asc", "desc"].includes(params.get("order"))
+      ? params.get("order")
       : null,
-    genre: params.get("genre"),
-    language: params.get("lang"),
-    sortBy: params.get("sort"),
-    orderBy: params.get("order"),
   };
 };
 
@@ -348,8 +351,6 @@ if (!window.location.search) {
 
 function App() {
   const [isLoading, setIsLoading] = useState(false);
-  const [alertSeverity, setAlertSeverity] = useState("");
-  const [alertMessage, setAlertMessage] = useState("");
   const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
   // Priority for initial values: URL params > defaultFilters
   const [queryTerm, setQueryTerm] = useState(() => readUrlState().q);
@@ -374,7 +375,10 @@ function App() {
   const [movies, setMovies] = useState(persistedMovies);
   const [plexMovies, setPlexMovies] = useState([]);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [nextPage, setNextPage] = useState(null);
+  const [failedPage, setFailedPage] = useState(null);
+  const [paused, setPaused] = useState(false);
+  const [partial, setPartial] = useState(false);
   const movieRequestRef = useRef(null);
   const filtersButtonRef = useRef(null);
 
@@ -385,6 +389,8 @@ function App() {
       const request = new AbortController();
       movieRequestRef.current = request;
       setIsLoading(true);
+      setPage(pageNum);
+      setFailedPage(null);
 
       const searchParams = new URLSearchParams({
         query_term: searchedQueryTerm,
@@ -394,6 +400,7 @@ function App() {
         sort_by: sortBy,
         order_by: orderBy,
         page: pageNum,
+        continuation: "1",
       });
       const url = `${MOVIES_API_URL}?${searchParams}`;
 
@@ -402,23 +409,54 @@ function App() {
         if (!moviesResponse.ok) {
           throw new Error(`Movies API returned ${moviesResponse.status}`);
         }
-        const { movies: newMovies, plexMovies: newPlexMovies } =
-          await moviesResponse.json();
+        const {
+          movies: newMovies,
+          plexMovies: newPlexMovies,
+          nextPage: continuation,
+          partial: incomplete,
+        } = await moviesResponse.json();
         if (request.signal.aborted) return;
 
-        if (pageNum === 1) {
-          setMovies(newMovies);
-          setPlexMovies(newPlexMovies);
-          persistMovies(newMovies);
-        } else {
-          setMovies((prev) => [...prev, ...newMovies]);
+        if (!Array.isArray(newMovies) || !Array.isArray(newPlexMovies)) {
+          throw new Error("Invalid movie catalog response");
         }
-        setHasMore(newMovies.length > 0);
+        if (pageNum === 1) {
+          const uniqueMovies = [
+            ...new Map(newMovies.map((movie) => [movie.url, movie])).values(),
+          ];
+          setMovies(uniqueMovies);
+          setPlexMovies(newPlexMovies);
+          persistMovies(uniqueMovies);
+        } else {
+          setMovies((prev) => {
+            const seen = new Set(prev.map((movie) => movie.url));
+            return [
+              ...prev,
+              ...newMovies.filter((movie) => {
+                if (seen.has(movie.url)) return false;
+                seen.add(movie.url);
+                return true;
+              }),
+            ];
+          });
+        }
+        setNextPage(
+          continuation === undefined
+            ? newMovies.length
+              ? pageNum + 1
+              : null
+            : Number.isSafeInteger(continuation) && continuation > pageNum
+              ? continuation
+              : null,
+        );
+        setPaused(!newMovies.length);
+        setPartial((previous) =>
+          pageNum === 1 ? Boolean(incomplete) : previous || Boolean(incomplete),
+        );
       } catch (error) {
         if (request.signal.aborted) return;
         console.error(error);
-        setAlertMessage("An error occurred while loading the movie list.");
-        setAlertSeverity("error");
+        setFailedPage(pageNum);
       } finally {
         if (movieRequestRef.current === request) {
           movieRequestRef.current = null;
@@ -431,8 +469,9 @@ function App() {
 
   // Fresh load whenever filters/search change.
   useEffect(() => {
-    setPage(1);
-    setHasMore(true);
+    setNextPage(null);
+    setPaused(false);
+    setPartial(false);
     loadMovieList(1);
     return () => {
       movieRequestRef.current?.abort();
@@ -440,19 +479,9 @@ function App() {
     };
   }, [loadMovieList]);
 
-  // Append the next page when `page` increments past 1.
-  useEffect(() => {
-    if (page > 1) {
-      loadMovieList(page);
-    }
-    // Intentionally omitting loadMovieList: this effect is only for
-    // pagination triggers. Filter changes are handled by the effect above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
-
   const loadNextPage = useCallback(() => {
-    setPage((prev) => prev + 1);
-  }, []);
+    if (nextPage !== null && !failedPage) loadMovieList(nextPage);
+  }, [failedPage, loadMovieList, nextPage]);
 
   // Keep localStorage in sync with the active search/filter state.
   // The module-level redirect reads this key when the user next visits the
@@ -474,14 +503,6 @@ function App() {
       localStorage.removeItem("movieBuffLastSearch");
     }
   }, [searchedQueryTerm, minimumRating, genre, language, sortBy, orderBy]);
-
-  useEffect(() => {
-    if (alertMessage) {
-      setTimeout(() => {
-        setAlertMessage("");
-      }, 5000);
-    }
-  }, [alertMessage]);
 
   // Sync all state back from the URL when the user navigates with Back/Forward.
   useEffect(() => {
@@ -771,10 +792,36 @@ function App() {
         <MovieList
           movies={movies}
           isLoading={isLoading}
-          hasMore={hasMore}
+          hasMore={nextPage !== null && !paused && !failedPage}
           onLoadMore={loadNextPage}
           page={page}
         />
+        {!isLoading && failedPage && (
+          <Alert
+            severity="error"
+            action={
+              <Button color="inherit" onClick={() => loadMovieList(failedPage)}>
+                Retry
+              </Button>
+            }
+          >
+            {failedPage === 1
+              ? "Could not load movies."
+              : "Could not load more movies."}
+          </Alert>
+        )}
+        {!isLoading && !failedPage && nextPage !== null && (
+          <Button onClick={loadNextPage}>Load more</Button>
+        )}
+        {!isLoading &&
+          !failedPage &&
+          nextPage === null &&
+          movies?.length === 0 && (
+            <Typography role="status">No movies found.</Typography>
+          )}
+        {partial && (
+          <Alert severity="info">Some Plex matches are unavailable.</Alert>
+        )}
         {plexMovies.length > 0 && (
           <Accordion defaultExpanded>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
@@ -797,27 +844,6 @@ function App() {
               </List>
             </AccordionDetails>
           </Accordion>
-        )}
-        {alertMessage && (
-          <Box
-            padding={2}
-            maxWidth="md"
-            sx={{
-              position: "fixed",
-              bottom: 0,
-              left: 0,
-              right: 0,
-              margin: "auto",
-            }}
-          >
-            <Alert
-              severity={alertSeverity}
-              variant="filled"
-              onClose={() => setAlertMessage("")}
-            >
-              {alertMessage}
-            </Alert>
-          </Box>
         )}
         <Footer />
       </Container>

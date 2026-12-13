@@ -129,3 +129,51 @@ test("clearing while loading replaces the pending request", async () => {
   });
   expect(screen.queryByText("Stale result")).not.toBeInTheDocument();
 });
+
+test("continues after an empty batch and retries the same failed page", async () => {
+  const movie = {
+    url: "https://example.com/match",
+    title: "French match",
+    language: "fr",
+    torrents: [],
+  };
+  const response = (movies, nextPage) => ({
+    ok: true,
+    json: async () => ({ movies, nextPage, plexMovies: [] }),
+  });
+  window.history.replaceState(null, "", "/?lang=fr&min_rating=bad&sort=bad");
+  global.fetch
+    .mockResolvedValueOnce(response([], 4))
+    .mockResolvedValueOnce(response([movie, movie], 5))
+    .mockResolvedValueOnce({ ok: false, status: 502 })
+    .mockResolvedValueOnce(response([movie], null));
+  const consoleError = jest
+    .spyOn(console, "error")
+    .mockImplementation(() => {});
+  try {
+    render(<App />);
+    const loadMore = () => screen.findByRole("button", { name: "Load more" });
+    expect(requestParams().get("minimum_rating")).toBe("0");
+    expect(requestParams().get("sort_by")).toBe("date_added");
+    expect(screen.queryByText("No movies found.")).not.toBeInTheDocument();
+    fireEvent.click(await loadMore());
+    expect(requestParams().get("page")).toBe("4");
+    expect(await screen.findByText("French match")).toBeVisible();
+
+    fireEvent.click(await loadMore());
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    expect(screen.getByText("French match")).toBeVisible();
+    expect(requestParams().get("page")).toBe("5");
+    fireEvent.click(retry);
+    expect(requestParams().get("page")).toBe("5");
+    await waitFor(() =>
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(),
+    );
+    expect(screen.getAllByText("French match")).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: "Load more" }),
+    ).not.toBeInTheDocument();
+  } finally {
+    consoleError.mockRestore();
+  }
+});
