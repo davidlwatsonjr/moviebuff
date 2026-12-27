@@ -1,6 +1,8 @@
 import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
 
+import ReleaseInfo from "../../ReleaseInfo";
+
 function Footer() {
   return (
     <Box component="footer">
@@ -14,6 +16,7 @@ function Footer() {
         davidlwatsonjr
       </Link>{" "}
       production.
+      <ReleaseInfo />
     </Box>
   );
 }
