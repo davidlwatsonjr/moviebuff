@@ -1,3 +1,4 @@
+import { useModalBack } from "../../useModalBack.js";
 import PropTypes from "prop-types";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import useTheme from "@mui/material/styles/useTheme";
@@ -27,111 +28,114 @@ const FilterDialog = ({
   ratings,
   minimumRating,
   onMinimumRatingChange,
-}) => (
-  <Dialog
-    fullScreen={useMediaQuery(useTheme().breakpoints.down("sm"))}
-    fullWidth
-    maxWidth="sm"
-    open={open}
-    onClose={onClose}
-  >
-    <DialogTitle>Filters</DialogTitle>
-    <IconButton
-      aria-label="close"
-      onClick={onClose}
-      sx={{
-        position: "absolute",
-        right: 8,
-        top: 8,
-        color: (theme) => theme.palette.grey[500],
-      }}
+}) => {
+  useModalBack(open, onClose);
+  return (
+    <Dialog
+      fullScreen={useMediaQuery(useTheme().breakpoints.down("sm"))}
+      fullWidth
+      maxWidth="sm"
+      open={open}
+      onClose={onClose}
     >
-      <CloseIcon />
-    </IconButton>
-    <DialogContent>
-      <List>
-        {genres && onGenreChange && (
-          <ListItem>
-            <FormControl fullWidth>
-              <InputLabel id="genre-select-label">Genre</InputLabel>
-              <Select
-                value={selectedGenre}
-                label="Genre"
-                labelId="genre-select-label"
-              >
-                {genres.map((option) => {
-                  return (
-                    <MenuItem
-                      key={option.value}
-                      value={option.value}
-                      onClick={() => onGenreChange(option.value)}
-                    >
-                      {option.text}
-                    </MenuItem>
-                  );
-                })}
-              </Select>
-            </FormControl>
-          </ListItem>
-        )}
-        {languages && onLanguageChange && (
-          <ListItem>
-            <FormControl fullWidth>
-              <InputLabel id="language-select-label">Language</InputLabel>
-              <Select
-                value={selectedLanguage}
-                label="Language"
-                labelId="language-select-label"
-              >
-                {languages.map((option) => {
-                  return (
-                    <MenuItem
-                      key={option.value}
-                      value={option.value}
-                      onClick={() => onLanguageChange(option.value)}
-                    >
-                      {option.text}
-                    </MenuItem>
-                  );
-                })}
-              </Select>
-            </FormControl>
-          </ListItem>
-        )}
-        {ratings && onMinimumRatingChange && (
-          <ListItem>
-            <FormControl fullWidth>
-              <InputLabel id="minimum_rating-select-label">
-                Minimum Rating
-              </InputLabel>
-              <Select
-                value={minimumRating}
-                fullWidth
-                label="Minimum Rating"
-                labelId="minimum_rating-select-label"
-              >
-                {ratings.map((option) => {
-                  return (
-                    <MenuItem
-                      key={option.value}
-                      value={option.value}
-                      onClick={() => onMinimumRatingChange(option.value)}
-                    >
-                      {option.text}
-                    </MenuItem>
-                  );
-                })}
-              </Select>
-            </FormControl>
-          </ListItem>
-        )}
-      </List>
-    </DialogContent>
-    <DialogActions>
-      <Button onClick={onClose}>Close</Button>
-    </DialogActions>
-  </Dialog>
-);
+      <DialogTitle>Filters</DialogTitle>
+      <IconButton
+        aria-label="close"
+        onClick={onClose}
+        sx={{
+          position: "absolute",
+          right: 8,
+          top: 8,
+          color: (theme) => theme.palette.grey[500],
+        }}
+      >
+        <CloseIcon />
+      </IconButton>
+      <DialogContent>
+        <List>
+          {genres && onGenreChange && (
+            <ListItem>
+              <FormControl fullWidth>
+                <InputLabel id="genre-select-label">Genre</InputLabel>
+                <Select
+                  value={selectedGenre}
+                  label="Genre"
+                  labelId="genre-select-label"
+                >
+                  {genres.map((option) => {
+                    return (
+                      <MenuItem
+                        key={option.value}
+                        value={option.value}
+                        onClick={() => onGenreChange(option.value)}
+                      >
+                        {option.text}
+                      </MenuItem>
+                    );
+                  })}
+                </Select>
+              </FormControl>
+            </ListItem>
+          )}
+          {languages && onLanguageChange && (
+            <ListItem>
+              <FormControl fullWidth>
+                <InputLabel id="language-select-label">Language</InputLabel>
+                <Select
+                  value={selectedLanguage}
+                  label="Language"
+                  labelId="language-select-label"
+                >
+                  {languages.map((option) => {
+                    return (
+                      <MenuItem
+                        key={option.value}
+                        value={option.value}
+                        onClick={() => onLanguageChange(option.value)}
+                      >
+                        {option.text}
+                      </MenuItem>
+                    );
+                  })}
+                </Select>
+              </FormControl>
+            </ListItem>
+          )}
+          {ratings && onMinimumRatingChange && (
+            <ListItem>
+              <FormControl fullWidth>
+                <InputLabel id="minimum_rating-select-label">
+                  Minimum Rating
+                </InputLabel>
+                <Select
+                  value={minimumRating}
+                  fullWidth
+                  label="Minimum Rating"
+                  labelId="minimum_rating-select-label"
+                >
+                  {ratings.map((option) => {
+                    return (
+                      <MenuItem
+                        key={option.value}
+                        value={option.value}
+                        onClick={() => onMinimumRatingChange(option.value)}
+                      >
+                        {option.text}
+                      </MenuItem>
+                    );
+                  })}
+                </Select>
+              </FormControl>
+            </ListItem>
+          )}
+        </List>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Close</Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
 
 FilterDialog.propTypes = {
   open: PropTypes.bool,

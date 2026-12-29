@@ -1,3 +1,4 @@
+import { replaceModalRoute } from "./modal-history.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import "@fontsource/roboto/300.css";
 import "@fontsource/roboto/400.css";
@@ -565,7 +566,7 @@ function App() {
       sortBy: newSortBy,
       orderBy: newOrderBy,
     });
-    window.history.replaceState(null, "", search || window.location.pathname);
+    replaceModalRoute(null, "", search || window.location.pathname);
   };
 
   const handleFiltersChange = ({
@@ -584,7 +585,7 @@ function App() {
       sortBy,
       orderBy,
     });
-    window.history.replaceState(null, "", search || window.location.pathname);
+    replaceModalRoute(null, "", search || window.location.pathname);
   };
 
   const clearFilters = (filters) => {
