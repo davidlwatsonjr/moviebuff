@@ -177,3 +177,20 @@ test("continues after an empty batch and retries the same failed page", async ()
     consoleError.mockRestore();
   }
 });
+
+
+test("Back dismisses Filters and retains filter edits and their deep link", async () => {
+  window.history.replaceState(null, "", "/?q=moon");
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", {name: "Filters", exact: true}));
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toBeVisible();
+  fireEvent.mouseDown(screen.getByRole("combobox", {name: "Genre"}));
+  fireEvent.click(await screen.findByRole("option", {name: "Drama"}));
+  const editedUrl = window.location.href;
+  expect(new URL(editedUrl).searchParams.get("genre")).toBe("Drama");
+  window.history.back();
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(window.location.href).toBe(editedUrl);
+  expect(screen.getByRole("button", {name: "Clear genre: Drama"})).toBeVisible();
+});
