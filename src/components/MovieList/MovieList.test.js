@@ -38,7 +38,16 @@ test("labels only the rows that are already on Plex", () => {
     />,
   );
   const [onPlex, notOnPlex] = screen.getAllByRole("listitem");
-  expect(within(onPlex).getByText("On Plex")).toBeVisible();
+  const badge = within(onPlex).getByText("On Plex");
+  expect(badge).toBeVisible();
+  // The badge sits between the title and the year/rating line.
+  const { DOCUMENT_POSITION_PRECEDING, DOCUMENT_POSITION_FOLLOWING } = Node;
+  expect(
+    badge.compareDocumentPosition(within(onPlex).getByText("Arrival")),
+  ).toBe(DOCUMENT_POSITION_PRECEDING);
+  expect(badge.compareDocumentPosition(within(onPlex).getByText(/2016/))).toBe(
+    DOCUMENT_POSITION_FOLLOWING,
+  );
   expect(within(notOnPlex).getByText("Dune")).toBeVisible();
   expect(within(notOnPlex).queryByText("On Plex")).not.toBeInTheDocument();
 });
