@@ -41,6 +41,16 @@ const darkTheme = createTheme({
   },
 });
 
+const visuallyHidden = {
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  margin: "-1px",
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+};
+
 const MOVIES_API_URL = "https://movies.davidlwatsonjr.com/movies";
 // const MOVIES_API_URL = "http://localhost:8080/movies";
 
@@ -593,6 +603,18 @@ function App() {
     handleFiltersChange(filters);
   };
 
+  const clearSearchAndFilters = () => {
+    filtersButtonRef.current.focus();
+    setQueryTerm("");
+    setSearchedQueryTerm("");
+    setGenre(defaultFilters.genre);
+    setLanguage(defaultFilters.language);
+    setMinimumRating(defaultFilters.minimumRating);
+    // Like a search submission, this is a Back-button stop.
+    const search = buildUrlSearch({ ...defaultFilters, sortBy, orderBy });
+    window.history.pushState(null, "", search || window.location.pathname);
+  };
+
   const activeFilters = [
     { key: "genre", name: "genre", value: genre, options: GENRE_OPTIONS },
     {
@@ -609,6 +631,20 @@ function App() {
     },
   ].filter(({ key, value }) => value !== defaultFilters[key]);
   const hasActiveFilters = activeFilters.length > 0;
+  const directionLabel = orderBy === "asc" ? "ascending" : "descending";
+
+  let statusMessage = "";
+  if (isLoading) {
+    statusMessage = page > 1 ? "Loading more movies" : "Loading movies";
+  } else if (!failedPage && movies) {
+    if (movies.length) {
+      statusMessage = `${movies.length} ${movies.length === 1 ? "movie" : "movies"} shown`;
+    } else if (nextPage === null) {
+      statusMessage = "No movies found";
+    } else {
+      statusMessage = "No matches yet. Load more to keep searching.";
+    }
+  }
 
   return (
     <ThemeProvider theme={darkTheme}>
@@ -623,12 +659,13 @@ function App() {
           <Typography component="h1" variant="h4" padding={2}>
             Movie List
           </Typography>
-          <Stack spacing={2} direction="row">
+          <Stack spacing={2} direction="row" role="search">
             <TextField
               size="small"
               fullWidth
               autoFocus
               placeholder="Search movies..."
+              inputProps={{ "aria-label": "Search movies" }}
               value={queryTerm}
               onChange={handleQueryTermChange}
               onFocus={(event) => event.target.select()}
@@ -645,6 +682,8 @@ function App() {
           </Stack>
           <Stack
             spacing={hasActiveFilters ? { xs: 0.5, sm: 1 } : 2}
+            role="group"
+            aria-label="Filter and sort"
             direction="row"
             justifyContent="end"
             alignItems="center"
@@ -762,7 +801,10 @@ function App() {
                             >
                               {option.shortText ?? option.text}
                             </Box>{" "}
-                            <DirectionIcon fontSize="inherit" />
+                            <DirectionIcon
+                              fontSize="inherit"
+                              titleAccess={directionLabel}
+                            />
                           </>
                         )
                       );
@@ -782,13 +824,20 @@ function App() {
                   >
                     {option.text}{" "}
                     {option.value === sortBy ? (
-                      <DirectionIcon fontSize="inherit" />
+                      <DirectionIcon
+                        fontSize="inherit"
+                        titleAccess={directionLabel}
+                      />
                     ) : null}
                   </MenuItem>
                 );
               })}
             </Select>
           </Stack>
+        </Box>
+        {/* Always mounted so assistive technology announces each change. */}
+        <Box role="status" sx={visuallyHidden}>
+          {statusMessage}
         </Box>
         <MovieList
           movies={movies}
@@ -818,7 +867,14 @@ function App() {
           !failedPage &&
           nextPage === null &&
           movies?.length === 0 && (
-            <Typography role="status">No movies found.</Typography>
+            <Box paddingY={2}>
+              <Typography>No movies found.</Typography>
+              {(searchedQueryTerm || hasActiveFilters) && (
+                <Button onClick={clearSearchAndFilters}>
+                  Clear search and filters
+                </Button>
+              )}
+            </Box>
           )}
         {partial && (
           <Alert severity="info">Some Plex matches are unavailable.</Alert>
