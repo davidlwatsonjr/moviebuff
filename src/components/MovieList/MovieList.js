@@ -87,16 +87,32 @@ function MovieList({ movies, onLoadMore, isLoading, hasMore, page }) {
               <ListItemText
                 sx={{ mt: 0 }}
                 primary={
-                  <Link
-                    href={movie.url}
-                    underline="hover"
-                    target="_blank"
-                    rel="noreferrer"
-                    title={movie.date_uploaded}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {movie.title}
-                  </Link>
+                  <>
+                    <Link
+                      href={movie.url}
+                      underline="hover"
+                      target="_blank"
+                      rel="noreferrer"
+                      title={movie.date_uploaded}
+                      sx={{ mr: 0.5 }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {movie.title}
+                    </Link>
+                    {movie.plexEquivalent && (
+                      <>
+                        {" "}
+                        <Chip
+                          component="span"
+                          label="On Plex"
+                          size="small"
+                          color="success"
+                          variant="outlined"
+                          sx={{ height: 20, verticalAlign: "middle" }}
+                        />
+                      </>
+                    )}
+                  </>
                 }
                 secondaryTypographyProps={{ component: "div" }}
                 secondary={
@@ -108,15 +124,6 @@ function MovieList({ movies, onLoadMore, isLoading, hasMore, page }) {
                       {movie.year} &middot; ⭐ {movie.rating} &middot;{" "}
                       {movie.language?.toUpperCase()}
                     </Box>
-                    {movie.plexEquivalent && (
-                      <Chip
-                        label="On Plex"
-                        size="small"
-                        color="success"
-                        variant="outlined"
-                        sx={{ my: 0.5 }}
-                      />
-                    )}
                     <DownloadLinks links={movie.torrents} />
                   </>
                 }

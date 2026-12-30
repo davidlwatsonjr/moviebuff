@@ -839,6 +839,29 @@ function App() {
         <Box role="status" sx={visuallyHidden}>
           {statusMessage}
         </Box>
+        {plexMovies.length > 0 && (
+          <Accordion defaultExpanded>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              Plex Movies
+            </AccordionSummary>
+            <AccordionDetails>
+              <List>
+                {plexMovies.map((movie) => (
+                  <ListItem key={movie.url} disableGutters>
+                    <ListItemText
+                      primary={
+                        <>
+                          {movie.title} ({movie.year}){" - "}
+                          {movie.audienceRating}/10
+                        </>
+                      }
+                    ></ListItemText>
+                  </ListItem>
+                ))}
+              </List>
+            </AccordionDetails>
+          </Accordion>
+        )}
         <MovieList
           movies={movies}
           isLoading={isLoading}
@@ -878,29 +901,6 @@ function App() {
           )}
         {partial && (
           <Alert severity="info">Some Plex matches are unavailable.</Alert>
-        )}
-        {plexMovies.length > 0 && (
-          <Accordion defaultExpanded>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              Plex Movies
-            </AccordionSummary>
-            <AccordionDetails>
-              <List>
-                {plexMovies.map((movie) => (
-                  <ListItem key={movie.url} disableGutters>
-                    <ListItemText
-                      primary={
-                        <>
-                          {movie.title} ({movie.year}){" - "}
-                          {movie.audienceRating}/10
-                        </>
-                      }
-                    ></ListItemText>
-                  </ListItem>
-                ))}
-              </List>
-            </AccordionDetails>
-          </Accordion>
         )}
         <Footer />
       </Container>
