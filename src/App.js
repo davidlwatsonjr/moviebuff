@@ -6,11 +6,7 @@ import "@fontsource/roboto/500.css";
 import "@fontsource/roboto/700.css";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FilterListIcon from "@mui/icons-material/FilterList";
-import Accordion from "@mui/material/Accordion";
-import AccordionDetails from "@mui/material/AccordionDetails";
-import AccordionSummary from "@mui/material/AccordionSummary";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -18,9 +14,6 @@ import Chip from "@mui/material/Chip";
 import Container from "@mui/material/Container";
 import CssBaseline from "@mui/material/CssBaseline";
 import LinearProgress from "@mui/material/LinearProgress";
-import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
-import ListItemText from "@mui/material/ListItemText";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
@@ -30,6 +23,7 @@ import ThemeProvider from "@mui/material/styles/ThemeProvider";
 import createTheme from "@mui/material/styles/createTheme";
 import Footer from "./components/Footer/Footer";
 import MovieList from "./components/MovieList/MovieList";
+import PlexMovies from "./components/PlexMovies/PlexMovies";
 import FilterDialog from "./components/FilterDialog/FilterDialog";
 
 const darkTheme = createTheme({
@@ -839,29 +833,7 @@ function App() {
         <Box role="status" sx={visuallyHidden}>
           {statusMessage}
         </Box>
-        {plexMovies.length > 0 && (
-          <Accordion defaultExpanded>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              Plex Movies
-            </AccordionSummary>
-            <AccordionDetails>
-              <List>
-                {plexMovies.map((movie) => (
-                  <ListItem key={movie.url} disableGutters>
-                    <ListItemText
-                      primary={
-                        <>
-                          {movie.title} ({movie.year}){" - "}
-                          {movie.audienceRating}/10
-                        </>
-                      }
-                    ></ListItemText>
-                  </ListItem>
-                ))}
-              </List>
-            </AccordionDetails>
-          </Accordion>
-        )}
+        <PlexMovies movies={plexMovies} apiUrl={MOVIES_API_URL} />
         <MovieList
           movies={movies}
           isLoading={isLoading}

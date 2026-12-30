@@ -262,7 +262,7 @@ test("shows Plex movies above the main movie list", async () => {
     name: "Plex Movies",
   });
   const catalogMovie = screen.getByText("Catalog movie");
-  expect(screen.getByText(/Library movie/)).toBeVisible();
+  expect(screen.getByTitle("Library movie")).toBeVisible();
   expect(
     plexHeading.compareDocumentPosition(catalogMovie) &
       Node.DOCUMENT_POSITION_FOLLOWING,
