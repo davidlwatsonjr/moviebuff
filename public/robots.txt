@@ -1,3 +1,4 @@
 # https://www.robotstxt.org/robotstxt.html
+# Pages opt out of search with a noindex tag, which crawlers must be able to read.
 User-agent: *
 Disallow:
