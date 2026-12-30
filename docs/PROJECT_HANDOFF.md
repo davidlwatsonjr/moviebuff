@@ -20,6 +20,6 @@ Movie Buff is a React and Material UI web app built with Create React App. It us
 ## Develop and release
 
 1. Run `npm ci` and `npm start`. By default the app calls the deployed Movies API.
-2. Run `npm run lint`, `CI=true npm run build`, and `CI=true npm test -- --watchAll=false --runInBand --runTestsByPath src/App.test.js`. The focused suite covers deep links, filter removal, URL and saved-session behavior, and replacing a pending request. The full suite has existing failures in MovieList, Footer and DownloadLinks.
+2. Run `npm run lint`, `CI=true npm run build`, and `CI=true npm test -- --watchAll=false --runInBand`. The full suite gates every pull request and release. It covers deep links, filter removal, URL and saved-session behavior, pagination and retry, empty results, Plex row labels and copied links.
 3. Verify the toolbar at narrow and desktop widths with a long language label and all three filters active. Check individual removal, keyboard focus, dialog changes, Back/Forward and pagination against the API.
-4. Push source changes directly to `main`. Deploy Movie Buff builds the static site, runs lint and the filter regression tests, and publishes it through the `github-pages` environment. Set GitHub Pages Source to GitHub Actions under Settings → Pages and retain `moviebuff.davidlwatsonjr.com`. Record the shipped commit and production smoke checks in the Drive handoff.
+4. Push source changes directly to `main`. Deploy Movie Buff builds the static site, runs lint and the full test suite, and publishes it through the `github-pages` environment. Set GitHub Pages Source to GitHub Actions under Settings → Pages and retain `moviebuff.davidlwatsonjr.com`. Record the shipped commit and production smoke checks in the Drive handoff.

@@ -2,7 +2,7 @@ import PropTypes from "prop-types";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 
-function DownloadLinks({ links }) {
+function DownloadLinks({ links = [] }) {
   const handleLinkClick = (event, link) => {
     event.stopPropagation();
     navigator.clipboard.writeText(link.url);

@@ -56,14 +56,7 @@ function MovieList({ movies, onLoadMore, isLoading, hasMore, page }) {
     <List sx={{ marginTop: 1 }}>
       {movies?.map?.((movie) => (
         <ListItem key={movie.url} disableGutters disablePadding>
-          <Accordion
-            disableGutters
-            square
-            sx={{
-              opacity: movie.plexEquivalent ? 0.333 : 1,
-              width: "100%",
-            }}
-          >
+          <Accordion disableGutters square sx={{ width: "100%" }}>
             <AccordionSummary
               expandIcon={<ExpandMoreIcon />}
               sx={{
@@ -82,7 +75,12 @@ function MovieList({ movies, onLoadMore, isLoading, hasMore, page }) {
                   <Avatar
                     alt={movie.title}
                     src={movie.medium_cover_image}
-                    sx={{ marginRight: 2, width: 64, height: 64 }}
+                    sx={{
+                      marginRight: 2,
+                      width: 64,
+                      height: 64,
+                      opacity: movie.plexEquivalent ? 0.4 : 1,
+                    }}
                   />
                 </Link>
               </ListItemAvatar>
@@ -108,8 +106,17 @@ function MovieList({ movies, onLoadMore, isLoading, hasMore, page }) {
                       sx={{ color: "text.primary", display: "block" }}
                     >
                       {movie.year} &middot; ⭐ {movie.rating} &middot;{" "}
-                      {movie.language.toUpperCase()}
+                      {movie.language?.toUpperCase()}
                     </Box>
+                    {movie.plexEquivalent && (
+                      <Chip
+                        label="On Plex"
+                        size="small"
+                        color="success"
+                        variant="outlined"
+                        sx={{ my: 0.5 }}
+                      />
+                    )}
                     <DownloadLinks links={movie.torrents} />
                   </>
                 }
