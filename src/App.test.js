@@ -233,3 +233,38 @@ test("names the toolbar controls and the sort direction", async () => {
   expect(screen.getByTitle("descending")).toBeInTheDocument();
   await screen.findByText("No movies found.");
 });
+
+test("shows Plex movies above the main movie list", async () => {
+  global.fetch.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      movies: [
+        {
+          url: "https://example.com/catalog",
+          title: "Catalog movie",
+          language: "en",
+          torrents: [],
+        },
+      ],
+      plexMovies: [
+        {
+          url: "https://example.com/plex",
+          title: "Library movie",
+          year: 2016,
+          audienceRating: 8,
+        },
+      ],
+      nextPage: null,
+    }),
+  });
+  render(<App />);
+  const plexHeading = await screen.findByRole("button", {
+    name: "Plex Movies",
+  });
+  const catalogMovie = screen.getByText("Catalog movie");
+  expect(screen.getByText(/Library movie/)).toBeVisible();
+  expect(
+    plexHeading.compareDocumentPosition(catalogMovie) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
