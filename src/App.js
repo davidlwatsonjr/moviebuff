@@ -30,7 +30,7 @@ const darkTheme = createTheme({
   palette: {
     mode: "dark",
     primary: {
-      main: "#3391ff",
+      main: "#ff8a7a",
     },
   },
 });
@@ -650,9 +650,23 @@ function App() {
       )}
       <Container component="main" maxWidth="md" sx={{ textAlign: "center" }}>
         <Box component="header">
-          <Typography component="h1" variant="h4" padding={2}>
-            Movie List
-          </Typography>
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="center"
+            spacing={1.5}
+            padding={2}
+          >
+            <img
+              src={`${process.env.PUBLIC_URL}/icon.svg`}
+              alt=""
+              width="40"
+              height="40"
+            />
+            <Typography component="h1" variant="h4" fontWeight={700}>
+              Movie Buff
+            </Typography>
+          </Stack>
           <Stack spacing={2} direction="row" role="search">
             <TextField
               size="small"

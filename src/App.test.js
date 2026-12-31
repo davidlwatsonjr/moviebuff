@@ -43,6 +43,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
+test("shows the app name as the page heading", async () => {
+  render(<App />);
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Movie Buff" }),
+  ).toBeVisible();
+});
+
 test("clears applied filters from a deep link and preserves search and sort", async () => {
   window.history.replaceState(
     null,
